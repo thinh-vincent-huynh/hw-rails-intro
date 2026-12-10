@@ -4,8 +4,34 @@ class MoviesController < ApplicationController
   # GET /movies or /movies.json
   def index
     @all_ratings = Movie.all_ratings
-    @ratings_to_show = params[:ratings]&.keys || []
-    @movies = Movie.with_ratings(@ratings_to_show)
+    # filter needed?
+    if params[:ratings].present?
+      checked = params[:ratings].keys.map(&:upcase)
+      session[:ratings] = @all_ratings & checked
+    # reset filters
+    elsif params[:commit] == "Refresh"
+      session.delete(:ratings)
+    end
+    @ratings_to_show = session[:ratings].presence || @all_ratings
+    @ratings_for_links = @ratings_to_show.to_h { |rating| [rating, '1'] }
+    # filter movies
+    if @ratings_to_show == @all_ratings
+      @movies = Movie.all
+    else
+      @movies = Movie.with_ratings(@ratings_to_show)
+    end
+
+    @sort_by = params[:sort_by].presence || session[:sort_by]
+    # sort movies
+    if @sort_by == "title"
+      @movies = @movies.order(:title)
+    elsif @sort_by == 'release_date'
+      @movies = @movies.order(:release_date)
+    else
+      @sort_by = nil
+    end
+    session[:sort_by] = @sort_by
+
   end
 
   # GET /movies/1 or /movies/1.json
